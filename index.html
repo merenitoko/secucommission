@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecuCommission — Physical Security Commissioning</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #12192e;
+      --surface-2: #18223d;
+      --border: #27355c;
+      --text: #e6ecf8;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    [data-theme="light"] {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.danger { background: rgba(239,68,68,.15); border-color: var(--danger); color: #fca5a5; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    input, select, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      width: 100%;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      display: grid; place-items: center; background: var(--accent); color: #fff;
+    }
+    .nav, .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px; font-size: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .badge.warn { border-color: var(--warn); color: #fcd34d; }
+    .badge.ok { border-color: var(--accent-2); color: #86efac; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .row-flex { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 8px; }
+    .bar > i { display: block; height: 100%; background: var(--accent-2); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .auth-box { max-width: 460px; margin: 40px auto; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .drawer-backdrop, .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.65);
+      display: none; z-index: 50; justify-content: flex-end;
+    }
+    .modal-backdrop { align-items: center; justify-content: center; padding: 16px; }
+    .drawer-backdrop.open, .modal-backdrop.open { display: flex; }
+    .drawer {
+      width: min(640px, 100%); height: 100%; overflow-y: auto;
+      background: var(--surface); border-left: 1px solid var(--border); padding: 18px;
+    }
+    .modal {
+      width: min(680px, 100%); max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
+    }
+    canvas.sig {
+      width: 100%; height: 160px; background: #fff; border-radius: 8px;
+      border: 1px solid var(--border); touch-action: none;
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 90;
+      background: var(--surface-2); border: 1px solid var(--accent);
+      padding: 10px 14px; border-radius: 10px; display: none;
+    }
+    .error-banner {
+      background: rgba(239,68,68,.15); border: 1px solid var(--danger);
+      color: #fecaca; padding: 12px 14px; border-radius: 10px; margin-bottom: 14px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+  <main class="container" id="app"></main>
+
+  <div class="drawer-backdrop" id="drawer-backdrop">
+    <div class="drawer" id="drawer"></div>
+  </div>
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" id="modal"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "secucommission_v6_state";
+  const MAX_MASTER_ADMINS = 3;
+  const PHASES = [
+    "Prerequisites",
+    "1st Fix",
+    "2nd Fix",
+    "3rd Fix",
+    "Power Up & Programming",
+    "Integration & SAT"
+  ];
+  const STATUSES = ["Not Started", "In Progress", "Blocked / Snag", "Pass", "N/A"];
+
+  const DEFAULT_TEMPLATES = {
+    ACS: [
+      ["Door/frame hung & IFC schedule approved", true],
+      ["Conduit & OSDP/Wiegand cable Megger/continuity test", true],
+      ["Reader, REX, DPS & lock terminated", false],
+      ["Closer, strike/maglock aligned & tamper verified", false],
+      ["PoE/DC load OK, IP set, enrolled in ACS head-end", true],
+      ["Badge test, forced/held alarm & fire release SAT", true]
+    ],
+    CCTV: [
+      ["Mounting surface & PoE drop verified", true],
+      ["Cat6A cable dressed, labeled & Fluke-tested", true],
+      ["Camera bracket & dome mounted", false],
+      ["Lens cleaned, protective film removed", false],
+      ["Firmware hardened, VLAN set, enrolled in VMS", true],
+      ["FOV, retention, motion/analytics & failover SAT", true]
+    ],
+    DEFAULT: [
+      ["Drawings approved & site ready", true],
+      ["Rough-in cabling & labeling complete", true],
+      ["Field trim-out & terminations complete", false],
+      ["Mechanical alignment & covers fitted", false],
+      ["Power up, IP/MAC verified & programmed", true],
+      ["End-to-end integration & witness SAT", true]
+    ]
+  };
+
+  function seedState() {
+    const mkChecks = (sys) => {
+      const tpl = DEFAULT_TEMPLATES[sys] || DEFAULT_TEMPLATES.DEFAULT;
+      const map = {};
+      PHASES.forEach((p, i) => {
+        const label = tpl[i] ? tpl[i][0] : `${p} verification`;
+        map[p] = {
+          status: i < 2 ? "Pass" : "Not Started",
+          note: "",
+          items: [{ id: `chk-${i}`, label, critical: tpl[i] ? !!tpl[i][1] : false, done: i < 2 }]
+        };
+      });
+      return map;
+    };
+
+    return {
+      sessionUserId: null,
+      authTab: "login",
+      view: "portfolio",
+      selectedProjectId: null,
+      projectSubTab: "matrix",
+      setupSystem: "ACS",
+      setupPhaseIdx: 0,
+      accounts: [
+        {
+          id: "acc-master-1",
+          name: "Mehmet Turkmen",
+          email: "merenturkmen@hotmail.com",
+          password: "ChangeMe123!",
+          role: "master_admin",
+          status: "active",
+          mustChangePassword: true
+        },
+        {
+          id: "acc-admin-1",
+          name: "Daan Vermeulen",
+          email: "daan.admin@example.nl",
+          password: "User123!",
+          role: "admin",
+          status: "active",
+          mustChangePassword: false
+        },
+        {
+          id: "acc-user-1",
+          name: "Alex de Vries",
+          email: "alex.tech@example.nl",
+          password: "User123!",
+          role: "user",
+          status: "active",
+          mustChangePassword: false
+        },
+        {
+          id: "acc-client-1",
+          name: "Sarah Jansen",
+          email: "sarah.client@example.nl",
+          password: "User123!",
+          role: "client",
+          status: "active",
+          mustChangePassword: false
+        }
+      ],
+      outbox: [],
+      auditLog: [],
+      templates: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
+      projects: [
+        {
+          id: "proj-1",
+          name: "Schiphol Cargo Hub",
+          site: "Hoofddorp, NL",
+          client: "CargoOps BV",
+          status: "Active",
+          assignedIds: ["acc-admin-1", "acc-user-1", "acc-client-1"],
+          assets: [
+            {
+              id: "DR-01-01",
+              system: "ACS",
+              vendor: "Genetec",
+              location: "Gate A / Airside",
+              panel: "ACP-01 P1",
+              ip: "10.20.1.11",
+              phases: mkChecks("ACS"),
+              signOff: null
+            },
+            {
+              id: "CAM-B1-04",
+              system: "CCTV",
+              vendor: "Axis",
+              location: "Dock 4 Perimeter",
+              panel: "SW-MDF-02 P4",
+              ip: "10.20.2.14",
+              phases: mkChecks("CCTV"),
+              signOff: null
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  let state;
+  let bootError = null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    state = raw ? { ...seedState(), ...JSON.parse(raw) } : seedState();
+    if (!Array.isArray(state.accounts) || !state.accounts.length) state = seedState();
+  } catch (err) {
+    bootError = err.message || String(err);
+    state = seedState();
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.style.display = "none"; }, 2800);
+  }
+  function logAudit(msg) {
+    state.auditLog.unshift({ ts: new Date().toISOString().slice(0, 16).replace("T", " "), msg });
+    state.auditLog = state.auditLog.slice(0, 60);
+  }
+  function currentUser() {
+    return state.accounts.find(a => a.id === state.sessionUserId) || null;
+  }
+  function isMaster(u = currentUser()) { return u && u.role === "master_admin"; }
+  function isAdmin(u = currentUser()) { return u && (u.role === "admin" || u.role === "master_admin"); }
+  function masterCount() { return state.accounts.filter(a => a.role === "master_admin" && a.status === "active").length; }
+
+  function visibleProjects(u = currentUser()) {
+    if (!u) return [];
+    if (isMaster(u)) return state.projects;
+    return state.projects.filter(p => (p.assignedIds || []).includes(u.id));
+  }
+  function canAccessProject(proj, u = currentUser()) {
+    if (!u || !proj) return false;
+    return isMaster(u) || (proj.assignedIds || []).includes(u.id);
+  }
+  function pendingCountForViewer(u = currentUser()) {
+    if (!u) return 0;
+    if (isMaster(u)) {
+      return state.accounts.filter(a => a.status === "pending_master" || a.status === "pending_admin").length;
+    }
+    if (u.role === "admin") {
+      return state.accounts.filter(a => a.status === "pending_admin" && (a.role === "user" || a.role === "client")).length;
+    }
+    return 0;
+  }
+
+  function projectStats(proj) {
+    const assets = proj.assets || [];
+    let totalChecks = 0, doneChecks = 0, snags = 0, signed = 0;
+    assets.forEach(a => {
+      if (a.signOff) signed++;
+      PHASES.forEach(p => {
+        const ph = a.phases[p];
+        if (!ph) return;
+        if (ph.status === "Blocked / Snag") snags++;
+        (ph.items || []).forEach(it => { totalChecks++; if (it.done) doneChecks++; });
+      });
+    });
+    const pct = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+    return { total: assets.length, pct, snags, signed, pendingSign: Math.max(0, assets.length - signed) };
+  }
+
+  function renderTopbar() {
+    const u = currentUser();
+    const el = document.getElementById("topbar");
+    if (!u) {
+      el.innerHTML = `
+        <div class="brand"><div class="logo">SC</div><div>SecuCommission</div></div>
+        <div class="actions"><button id="theme-btn">Theme</button></div>`;
+      document.getElementById("theme-btn").onclick = toggleTheme;
+      return;
+    }
+    const pending = pendingCountForViewer(u);
+    el.innerHTML = `
+      <div class="brand">
+        <div class="logo">SC</div>
+        <div>
+          <div>SecuCommission</div>
+          <div class="muted">${escapeHtml(u.name)} · <span class="badge">${u.role}</span></div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="${state.view === "portfolio" ? "active" : ""}" data-nav="portfolio">Portfolio</button>
+        ${isMaster(u) ? `<button class="${state.view === "setup" ? "active" : ""}" data-nav="setup">Phase Setup</button>` : ""}
+        ${(isMaster(u) || u.role === "admin") ? `
+          <button class="${state.view === "accounts" ? "active" : ""}" data-nav="accounts">
+            Accounts ${pending ? `<span class="badge warn">${pending}</span>` : ""}
+          </button>` : ""}
+      </nav>
+      <div class="actions">
+        <button id="theme-btn">Theme</button>
+        <button id="logout-btn">Sign Out</button>
+      </div>`;
+    el.querySelectorAll("[data-nav]").forEach(btn => {
+      btn.onclick = () => { state.view = btn.dataset.nav; state.selectedProjectId = null; render(); };
+    });
+    document.getElementById("theme-btn").onclick = toggleTheme;
+    document.getElementById("logout-btn").onclick = () => { state.sessionUserId = null; saveState(); render(); };
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+  }
+
+  function render() {
+    renderTopbar();
+    const app = document.getElementById("app");
+    const errHtml = bootError
+      ? `<div class="error-banner">Recovered from storage error: ${escapeHtml(bootError)} · <button id="reset-btn">Reset Demo Data</button></div>`
+      : "";
+
+    const u = currentUser();
+    if (!u) {
+      app.innerHTML = errHtml + renderAuth();
+      bindAuth();
+      bindReset();
+      return;
+    }
+    if (u.mustChangePassword) {
+      app.innerHTML = errHtml + `
+        <div class="card auth-box">
+          <h2>Set New Password</h2>
+          <p class="muted">First-time login detected for ${escapeHtml(u.email)}.</p>
+          <div class="field"><label>New Password (min 6 chars)</label><input type="password" id="new-pw" /></div>
+          <button class="primary" id="save-pw-btn">Save & Continue</button>
+        </div>`;
+      document.getElementById("save-pw-btn").onclick = () => {
+        const pw = document.getElementById("new-pw").value.trim();
+        if (pw.length < 6) return toast("Password must be at least 6 characters.");
+        u.password = pw; u.mustChangePassword = false;
+        logAudit(`Password updated for ${u.email}`);
+        saveState(); render();
+      };
+      return;
+    }
+
+    if (state.view === "accounts" && (isMaster(u) || u.role === "admin")) {
+      app.innerHTML = errHtml + renderAccounts(u);
+      bindAccounts(u);
+    } else if (state.view === "setup" && isMaster(u)) {
+      app.innerHTML = errHtml + renderSetup();
+      bindSetup();
+    } else if (state.view === "project" && state.selectedProjectId) {
+      const proj = state.projects.find(p => p.id === state.selectedProjectId);
+      if (!proj || !canAccessProject(proj, u)) {
+        state.view = "portfolio"; state.selectedProjectId = null; render(); return;
+      }
+      app.innerHTML = errHtml + renderProject(proj, u);
+      bindProject(proj, u);
+    } else {
+      app.innerHTML = errHtml + renderPortfolio(u);
+      bindPortfolio(u);
+    }
+    bindReset();
+  }
+
+  function bindReset() {
+    const btn = document.getElementById("reset-btn");
+    if (btn) btn.onclick = () => { localStorage.removeItem(STORAGE_KEY); location.reload(); };
+  }
+
+  function renderAuth() {
+    const isLogin = state.authTab === "login";
+    return `
+      <div class="card auth-box">
+        <div class="tabs">
+          <button class="${isLogin ? "primary" : ""}" id="tab-login">Sign In</button>
+          <button class="${!isLogin ? "primary" : ""}" id="tab-reg">Request Access</button>
+        </div>
+        ${isLogin ? `
+          <h2>Account Sign In</h2>
+          <p class="muted">Seeded Master Admin: <strong>merenturkmen@hotmail.com</strong> / <code>ChangeMe123!</code></p>
+          <div class="field"><label>Email</label><input id="login-email" value="merenturkmen@hotmail.com" /></div>
+          <div class="field"><label>Password</label><input type="password" id="login-pw" value="ChangeMe123!" /></div>
+          <button class="primary" id="login-btn">Enter Workspace</button>
+        ` : `
+          <h2>Register Account</h2>
+          <p class="muted">Admins need Master Admin approval. Users & Clients need Admin then Master Admin approval.</p>
+          <div class="field"><label>Full Name</label><input id="reg-name" /></div>
+          <div class="field"><label>Email</label><input id="reg-email" type="email" /></div>
+          <div class="field"><label>Password</label><input id="reg-pw" type="password" /></div>
+          <div class="field"><label>Requested Role</label>
+            <select id="reg-role">
+              <option value="user">User (Tests & Notes Only)</option>
+              <option value="client">Client (Read-Only + Witness Sign-Off)</option>
+              <option value="admin">Project Admin</option>
+            </select>
+          </div>
+          <button class="primary" id="reg-btn">Submit Request</button>
+        `}
+      </div>`;
+  }
+
+  function bindAuth() {
+    document.getElementById("tab-login").onclick = () => { state.authTab = "login"; render(); };
+    document.getElementById("tab-reg").onclick = () => { state.authTab = "reg"; render(); };
+    const loginBtn = document.getElementById("login-btn");
+    if (loginBtn) loginBtn.onclick = () => {
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const pw = document.getElementById("login-pw").value;
+      const acc = state.accounts.find(a => a.email.toLowerCase() === email && a.password === pw);
+      if (!acc) return toast("Invalid email or password.");
+      if (acc.status !== "active") return toast(`Account status: ${acc.status}`);
+      state.sessionUserId = acc.id;
+      logAudit(`Signed in: ${acc.email}`);
+      saveState(); render();
+    };
+    const regBtn = document.getElementById("reg-btn");
+    if (regBtn) regBtn.onclick = () => {
+      const name = document.getElementById("reg-name").value.trim();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
+      const pw = document.getElementById("reg-pw").value;
+      const role = document.getElementById("reg-role").value;
+      if (!name || !email || pw.length < 6) return toast("Fill all fields (password >= 6 chars).");
+      if (state.accounts.some(a => a.email.toLowerCase() === email)) return toast("Email already exists.");
+      const status = role === "admin" ? "pending_master" : "pending_admin";
+      state.accounts.push({ id: "acc-" + Date.now(), name, email, password: pw, role, status, mustChangePassword: false });
+      logAudit(`Registration requested: ${email} (${role}, ${status})`);
+      saveState();
+      toast("Request submitted for approval.");
+      state.authTab = "login"; render();
+    };
+  }
+
+  function renderPortfolio(u) {
+    const projs = visibleProjects(u);
+    let assets = 0, snags = 0, pendingSign = 0, pctSum = 0;
+    projs.forEach(p => {
+      const s = projectStats(p);
+      assets += s.total; snags += s.snags; pendingSign += s.pendingSign; pctSum += s.pct;
+    });
+    const avgPct = projs.length ? Math.round(pctSum / projs.length) : 0;
+    return `
+      <div class="row-flex">
+        <div>
+          <h1>Projects Portfolio</h1>
+          <div class="muted">${isMaster(u) ? "All sites (Master Admin)" : "Assigned projects only"}</div>
+        </div>
+        ${isMaster(u) ? `<button class="primary" id="new-proj-btn">+ New Project</button>` : ""}
+      </div>
+      <div class="kpis">
+        <div class="card"><div class="muted">Projects</div><div class="kpi-val">${projs.length}</div></div>
+        <div class="card"><div class="muted">Assets</div><div class="kpi-val">${assets}</div></div>
+        <div class="card"><div class="muted">Avg Completion</div><div class="kpi-val">${avgPct}%</div></div>
+        <div class="card"><div class="muted">Open Snags</div><div class="kpi-val">${snags}</div></div>
+        <div class="card"><div class="muted">Pending Sign-Offs</div><div class="kpi-val">${pendingSign}</div></div>
+      </div>
+      <div class="grid">
+        ${projs.map(p => {
+          const s = projectStats(p);
+          return `
+            <div class="card">
+              <div class="row-flex"><strong>${escapeHtml(p.name)}</strong><span class="badge">${escapeHtml(p.status)}</span></div>
+              <div class="muted">${escapeHtml(p.site)} · Client: ${escapeHtml(p.client)}</div>
+              <div class="bar"><i style="width:${s.pct}%"></i></div>
+              <div class="row-flex" style="margin-top:10px">
+                <span class="muted">${s.pct}% · ${s.signed}/${s.total} signed · ${s.snags} snags</span>
+                <div class="actions">
+                  <button class="primary" data-open="${p.id}">Open</button>
+                  ${isMaster(u) ? `<button class="danger" data-del-proj="${p.id}">Delete</button>` : ""}
+                </div>
+              </div>
+            </div>`;
+        }).join("") || `<div class="card muted">No projects assigned to your account.</div>`}
+      </div>`;
+  }
+
+  function bindPortfolio(u) {
+    document.querySelectorAll("[data-open]").forEach(b => {
+      b.onclick = () => { state.view = "project"; state.selectedProjectId = b.dataset.open; state.projectSubTab = "matrix"; render(); };
+    });
+    document.querySelectorAll("[data-del-proj]").forEach(b => {
+      b.onclick = () => {
+        state.projects = state.projects.filter(p => p.id !== b.dataset.delProj);
+        logAudit(`Deleted project ${b.dataset.delProj}`);
+        saveState(); render();
+      };
+    });
+    const newBtn = document.getElementById("new-proj-btn");
+    if (newBtn) newBtn.onclick = () => openProjectModal(u);
+  }
+
+  function openProjectModal(u) {
+    const assignable = state.accounts.filter(a => a.status === "active" && a.role !== "master_admin");
+    openModal(`
+      <h2>New Project</h2>
+      <div class="field"><label>Name</label><input id="p-name" /></div>
+      <div class="field"><label>Site / Location</label><input id="p-site" /></div>
+      <div class="field"><label>Client</label><input id="p-client" /></div>
+      <div class="field"><label>Assign Admins / Users / Clients</label>
+        ${assignable.map(a => `<label style="display:flex;gap:8px;margin:4px 0"><input type="checkbox" style="width:auto" data-assign="${a.id}" /> ${escapeHtml(a.name)} (${a.role})</label>`).join("")}
+      </div>
+      <div class="actions">
+        <button class="primary" id="save-proj">Create</button>
+        <button id="close-modal">Cancel</button>
+      </div>`);
+    document.getElementById("close-modal").onclick = closeModal;
+    document.getElementById("save-proj").onclick = () => {
+      const name = document.getElementById("p-name").value.trim();
+      if (!name) return toast("Project name required.");
+      const assignedIds = [...document.querySelectorAll("[data-assign]:checked")].map(c => c.dataset.assign);
+      state.projects.push({
+        id: "proj-" + Date.now(),
+        name,
+        site: document.getElementById("p-site").value.trim() || "Site",
+        client: document.getElementById("p-client").value.trim() || "Client",
+        status: "Active",
+        assignedIds,
+        assets: []
+      });
+      logAudit(`Created project: ${name}`);
+      saveState(); closeModal(); render();
+    };
+  }
+
+  function renderProject(proj, u) {
+    const canManageDevices = isAdmin(u);
+    const sub = state.projectSubTab;
+    return `
+      <div class="row-flex">
+        <div>
+          <button id="back-port">← Portfolio</button>
+          <h1 style="margin:8px 0 2px">${escapeHtml(proj.name)}</h1>
+          <div class="muted">${escapeHtml(proj.site)} · ${escapeHtml(proj.client)}</div>
+        </div>
+        <div class="tabs">
+          <button class="${sub === "matrix" ? "primary" : ""}" id="sub-matrix">Commissioning Matrix</button>
+          <button class="${sub === "devices" ? "primary" : ""}" id="sub-devices">Manage Devices (${proj.assets.length})</button>
+          <button id="export-csv">Export CSV</button>
+        </div>
+      </div>
+      ${sub === "devices" ? renderDevicesTab(proj, canManageDevices) : renderMatrixTab(proj)}`;
+  }
+
+  function renderMatrixTab(proj) {
+    return `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>System</th><th>Location</th><th>Progress</th><th>Sign-Off</th><th></th></tr></thead>
+          <tbody>
+            ${proj.assets.map(a => {
+              const done = PHASES.filter(p => a.phases[p]?.status === "Pass").length;
+              return `<tr>
+                <td><strong>${escapeHtml(a.id)}</strong></td>
+                <td>${escapeHtml(a.system)} · ${escapeHtml(a.vendor)}</td>
+                <td>${escapeHtml(a.location)}</td>
+                <td>${done}/${PHASES.length} phases Pass</td>
+                <td>${a.signOff ? `<span class="badge ok">Signed (${escapeHtml(a.signOff.by)})</span>` : `<span class="badge warn">Pending</span>`}</td>
+                <td><button data-inspect="${a.id}">Open</button></td>
+              </tr>`;
+            }).join("") || `<tr><td colspan="6" class="muted">No devices yet. Use Manage Devices to add or import.</td></tr>`}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderDevicesTab(proj, canManage) {
+    return `
+      <div class="row-flex" style="margin-bottom:12px">
+        <div class="actions">
+          ${canManage ? `
+            <button class="primary" id="add-dev-btn">+ Add Device</button>
+            <button id="dl-tpl-btn">Download CSV Template</button>
+            <label class="badge" style="padding:8px 12px;cursor:pointer">
+              Import CSV <input type="file" id="csv-file" accept=".csv,text/csv" style="display:none" />
+            </label>
+            <button class="danger" id="bulk-del-btn">Delete Selected</button>
+          ` : `<span class="muted">Read-only device table for your role.</span>`}
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            ${canManage ? `<th><input type="checkbox" id="sel-all" /></th>` : ""}
+            <th>ID</th><th>System</th><th>Vendor</th><th>Location</th><th>Panel/Switch</th><th>IP</th>
+            ${canManage ? `<th>Actions</th>` : ""}
+          </tr></thead>
+          <tbody>
+            ${proj.assets.map(a => `
+              <tr>
+                ${canManage ? `<td><input type="checkbox" class="row-chk" value="${a.id}" /></td>` : ""}
+                <td>${escapeHtml(a.id)}</td>
+                <td>${escapeHtml(a.system)}</td>
+                <td>${escapeHtml(a.vendor)}</td>
+                <td>${escapeHtml(a.location)}</td>
+                <td>${escapeHtml(a.panel)}</td>
+                <td>${escapeHtml(a.ip)}</td>
+                ${canManage ? `<td><button data-edit-dev="${a.id}">Edit</button></td>` : ""}
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function buildAssetFromTemplate(id, system, vendor, location, panel, ip) {
+    const tpl = state.templates[system] || state.templates.DEFAULT || DEFAULT_TEMPLATES.DEFAULT;
+    const phases = {};
+    PHASES.forEach((p, i) => {
+      const item = tpl[i] || [`${p} check`, false];
+      phases[p] = { status: "Not Started", note: "", items: [{ id: `chk-${i}`, label: item[0], critical: !!item[1], done: false }] };
+    });
+    return { id, system, vendor, location, panel, ip, phases, signOff: null };
+  }
+
+  function bindProject(proj, u) {
+    document.getElementById("back-port").onclick = () => { state.view = "portfolio"; state.selectedProjectId = null; render(); };
+    document.getElementById("sub-matrix").onclick = () => { state.projectSubTab = "matrix"; render(); };
+    document.getElementById("sub-devices").onclick = () => { state.projectSubTab = "devices"; render(); };
+    document.getElementById("export-csv").onclick = () => {
+      const rows = [["ID", "System", "Vendor", "Location", "SignedBy", "SignedAt"]];
+      proj.assets.forEach(a => rows.push([a.id, a.system, a.vendor, a.location, a.signOff?.by || "", a.signOff?.at || ""]));
+      downloadText(`${proj.name}-commissioning.csv`, rows.map(r => r.map(csvCell).join(",")).join("\n"));
+    };
+
+    document.querySelectorAll("[data-inspect]").forEach(b => b.onclick = () => openAssetDrawer(proj, b.dataset.inspect, u));
+
+    const addBtn = document.getElementById("add-dev-btn");
+    if (addBtn) addBtn.onclick = () => openDeviceModal(proj, null);
+
+    document.querySelectorAll("[data-edit-dev]").forEach(b => {
+      b.onclick = () => openDeviceModal(proj, proj.assets.find(a => a.id === b.dataset.editDev));
+    });
+
+    const dlBtn = document.getElementById("dl-tpl-btn");
+    if (dlBtn) dlBtn.onclick = () => {
+      const tpl = "id,system,vendor,location,panel,ip\nDR-02-01,ACS,Genetec,Lobby West,ACP-01 P2,10.20.1.21\nCAM-B2-01,CCTV,Axis,Loading Bay,SW-02 P1,10.20.2.21\n";
+      downloadText("secucommission-devices-template.csv", tpl);
+    };
+
+    const fileInp = document.getElementById("csv-file");
+    if (fileInp) fileInp.onchange = async () => {
+      const f = fileInp.files[0];
+      if (!f) return;
+      const text = await f.text();
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const header = lines.shift().toLowerCase().split(",").map(s => s.trim());
+      const idx = (k) => header.indexOf(k);
+      let added = 0;
+      lines.forEach(line => {
+        const cols = line.split(",").map(s => s.trim());
+        const id = cols[idx("id")] || "";
+        if (!id || proj.assets.some(a => a.id === id)) return;
+        proj.assets.push(buildAssetFromTemplate(
+          id,
+          cols[idx("system")] || "ACS",
+          cols[idx("vendor")] || "Generic",
+          cols[idx("location")] || "Site",
+          cols[idx("panel")] || "",
+          cols[idx("ip")] || ""
+        ));
+        added++;
+      });
+      logAudit(`Imported ${added} devices into ${proj.name}`);
+      saveState(); toast(`Imported ${added} devices.`); render();
+    };
+
+    const bulkDel = document.getElementById("bulk-del-btn");
+    if (bulkDel) bulkDel.onclick = () => {
+      const ids = new Set([...document.querySelectorAll(".row-chk:checked")].map(c => c.value));
+      if (!ids.size) return toast("Select devices first.");
+      proj.assets = proj.assets.filter(a => !ids.has(a.id));
+      saveState(); render();
+    };
+  }
+
+  function openDeviceModal(proj, existing) {
+    openModal(`
+      <h2>${existing ? "Edit Device" : "Add Device"}</h2>
+      <div class="field"><label>ID</label><input id="d-id" value="${existing ? escapeAttr(existing.id) : ""}" ${existing ? "disabled" : ""} /></div>
+      <div class="field"><label>System</label><select id="d-sys">${["ACS","CCTV","DEFAULT"].map(s => `<option ${existing?.system===s?"selected":""}>${s}</option>`).join("")}</select></div>
+      <div class="field"><label>Vendor</label><input id="d-ven" value="${existing ? escapeAttr(existing.vendor) : "Genetec"}" /></div>
+      <div class="field"><label>Location</label><input id="d-loc" value="${existing ? escapeAttr(existing.location) : ""}" /></div>
+      <div class="field"><label>Panel / Switch</label><input id="d-pan" value="${existing ? escapeAttr(existing.panel) : ""}" /></div>
+      <div class="field"><label>IP</label><input id="d-ip" value="${existing ? escapeAttr(existing.ip) : ""}" /></div>
+      <div class="actions"><button class="primary" id="save-dev">Save</button><button id="close-modal">Cancel</button></div>`);
+    document.getElementById("close-modal").onclick = closeModal;
+    document.getElementById("save-dev").onclick = () => {
+      const id = document.getElementById("d-id").value.trim();
+      const sys = document.getElementById("d-sys").value;
+      const ven = document.getElementById("d-ven").value.trim();
+      const loc = document.getElementById("d-loc").value.trim();
+      const pan = document.getElementById("d-pan").value.trim();
+      const ip = document.getElementById("d-ip").value.trim();
+      if (!id) return toast("Device ID required.");
+      if (existing) {
+        Object.assign(existing, { system: sys, vendor: ven, location: loc, panel: pan, ip });
+      } else {
+        proj.assets.push(buildAssetFromTemplate(id, sys, ven, loc, pan, ip));
+      }
+      saveState(); closeModal(); render();
+    };
+  }
+
+  function openAssetDrawer(proj, assetId, u) {
+    const asset = proj.assets.find(a => a.id === assetId);
+    if (!asset) return;
+    const canSign = u.role === "client" || isAdmin(u);
+    const drawer = document.getElementById("drawer");
+    drawer.innerHTML = `
+      <div class="row-flex"><h2>${escapeHtml(asset.id)}</h2><button id="close-drawer">Close</button></div>
+      <div class="muted">${escapeHtml(asset.system)} · ${escapeHtml(asset.vendor)} · ${escapeHtml(asset.location)}</div>
+      <hr style="border-color:var(--border);margin:14px 0" />
+      ${PHASES.map(phase => {
+        const ph = asset.phases[phase];
+        return `
+          <div class="card" style="margin-bottom:10px">
+            <div class="row-flex">
+              <strong>${phase}</strong>
+              <select data-phase-status="${phase}" style="width:auto">
+                ${STATUSES.map(st => `<option ${ph.status === st ? "selected" : ""}>${st}</option>`).join("")}
+              </select>
+            </div>
+            ${(ph.items || []).map(it => `
+              <label style="display:flex;gap:8px;margin-top:6px">
+                <input type="checkbox" style="width:auto" data-chk="${phase}:${it.id}" ${it.done ? "checked" : ""} />
+                <span>${escapeHtml(it.label)} ${it.critical ? `<span class="badge warn">Critical</span>` : ""}</span>
+              </label>`).join("")}
+            <div class="field" style="margin-top:8px;margin-bottom:0">
+              <input placeholder="Snag / test note..." data-note="${phase}" value="${escapeAttr(ph.note || "")}" />
+            </div>
+          </div>`;
+      }).join("")}
+      <div class="card">
+        <h3>Client Witness Sign-Off</h3>
+        ${asset.signOff
+          ? `<div class="badge ok">Signed by ${escapeHtml(asset.signOff.by)} at ${escapeHtml(asset.signOff.at)}</div>`
+          : canSign ? `
+            <div class="field"><label>Witness Name</label><input id="sig-name" value="${escapeAttr(u.name)}" /></div>
+            <canvas class="sig" id="sig-pad" width="520" height="160"></canvas>
+            <div class="actions" style="margin-top:8px">
+              <button id="sig-clear">Clear</button>
+              <button class="primary" id="sig-submit">Submit Sign-Off</button>
+            </div>`
+          : `<div class="muted">Only Client or Admin can record witness sign-off.</div>`}
+      </div>`;
+    document.getElementById("drawer-backdrop").classList.add("open");
+    document.getElementById("close-drawer").onclick = () => document.getElementById("drawer-backdrop").classList.remove("open");
+
+    drawer.querySelectorAll("[data-phase-status]").forEach(sel => {
+      sel.onchange = () => { asset.phases[sel.dataset.phaseStatus].status = sel.value; saveState(); };
+    });
+    drawer.querySelectorAll("[data-chk]").forEach(chk => {
+      chk.onchange = () => {
+        const [p, id] = chk.dataset.chk.split(":");
+        const item = asset.phases[p].items.find(x => x.id === id);
+        if (item) item.done = chk.checked;
+        saveState();
+      };
+    });
+    drawer.querySelectorAll("[data-note]").forEach(inp => {
+      inp.onchange = () => { asset.phases[inp.dataset.note].note = inp.value; saveState(); };
+    });
+
+    const pad = document.getElementById("sig-pad");
+    if (pad) {
+      const ctx = pad.getContext("2d");
+      let drawing = false;
+      const pos = (e) => {
+        const r = pad.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: (pt.clientX - r.left) * (pad.width / r.width), y: (pt.clientY - r.top) * (pad.height / r.height) };
+      };
+      const start = (e) => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      const move = (e) => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineWidth = 2.5; ctx.strokeStyle = "#0f172a"; ctx.lineTo(p.x, p.y); ctx.stroke(); };
+      const stop = () => { drawing = false; };
+      pad.addEventListener("mousedown", start); pad.addEventListener("mousemove", move); window.addEventListener("mouseup", stop);
+      pad.addEventListener("touchstart", start, { passive: false }); pad.addEventListener("touchmove", move, { passive: false }); window.addEventListener("touchend", stop);
+      document.getElementById("sig-clear").onclick = () => ctx.clearRect(0, 0, pad.width, pad.height);
+      document.getElementById("sig-submit").onclick = () => {
+        const by = document.getElementById("sig-name").value.trim() || u.name;
+        asset.signOff = { by, at: new Date().toISOString().slice(0, 16).replace("T", " "), img: pad.toDataURL() };
+        logAudit(`Witness sign-off on ${asset.id} by ${by}`);
+        saveState(); toast("Sign-off recorded."); openAssetDrawer(proj, assetId, u);
+      };
+    }
+  }
+
+  function renderSetup() {
+    const sys = state.setupSystem;
+    const phase = PHASES[state.setupPhaseIdx] || PHASES[0];
+    const items = (state.templates[sys] || state.templates.DEFAULT);
+    const current = items[state.setupPhaseIdx] || [`${phase} check`, false];
+    return `
+      <h1>Phase Setup Templates</h1>
+      <div class="row-flex" style="margin-bottom:12px">
+        <div class="actions">
+          ${["ACS","CCTV","DEFAULT"].map(s => `<button class="${sys===s?"primary":""}" data-tpl-sys="${s}">${s}</button>`).join("")}
+        </div>
+        <div class="actions">
+          ${PHASES.map((p, i) => `<button class="${state.setupPhaseIdx===i?"primary":""}" data-tpl-ph="${i}">${i+1}. ${p}</button>`).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <div class="field"><label>Check Label for ${sys} — ${phase}</label><input id="tpl-label" value="${escapeAttr(current[0])}" /></div>
+        <label style="display:flex;gap:8px;margin-bottom:12px"><input type="checkbox" style="width:auto" id="tpl-crit" ${current[1]?"checked":""} /> Critical Gate</label>
+        <button class="primary" id="save-tpl">Save Template Check</button>
+      </div>`;
+  }
+
+  function bindSetup() {
+    document.querySelectorAll("[data-tpl-sys]").forEach(b => b.onclick = () => { state.setupSystem = b.dataset.tplSys; render(); });
+    document.querySelectorAll("[data-tpl-ph]").forEach(b => b.onclick = () => { state.setupPhaseIdx = Number(b.dataset.tplPh); render(); });
+    document.getElementById("save-tpl").onclick = () => {
+      const label = document.getElementById("tpl-label").value.trim() || `${PHASES[state.setupPhaseIdx]} check`;
+      const crit = document.getElementById("tpl-crit").checked;
+      state.templates[state.setupSystem] = state.templates[state.setupSystem] || JSON.parse(JSON.stringify(DEFAULT_TEMPLATES.DEFAULT));
+      state.templates[state.setupSystem][state.setupPhaseIdx] = [label, crit];
+      saveState(); toast("Template saved.");
+    };
+  }
+
+  function renderAccounts(u) {
+    const visible = isMaster(u) ? state.accounts : state.accounts.filter(a => a.role !== "master_admin");
+    return `
+      <div class="row-flex">
+        <div>
+          <h1>Account Management</h1>
+          <div class="muted">Master Admins: ${masterCount()}/${MAX_MASTER_ADMINS} · Master Admin accounts are hidden from non-Master viewers.</div>
+        </div>
+        ${isMaster(u) ? `<button class="primary" id="invite-btn">Send First-Time Access Mail</button>` : ""}
+      </div>
+      <div class="table-wrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${visible.map(a => `
+              <tr>
+                <td>${escapeHtml(a.name)}</td>
+                <td>${escapeHtml(a.email)}</td>
+                <td><span class="badge">${a.role}</span></td>
+                <td><span class="badge ${a.status==="active"?"ok":"warn"}">${a.status}</span></td>
+                <td class="actions">
+                  ${a.status === "pending_admin" && isAdmin(u) ? `<button data-adv="${a.id}">Approve (Step 1)</button>` : ""}
+                  ${a.status === "pending_master" && isMaster(u) ? `<button class="primary" data-act="${a.id}">Activate (Master)</button>` : ""}
+                  ${isMaster(u) && a.role !== "master_admin" && a.status === "active" && masterCount() < MAX_MASTER_ADMINS
+                    ? `<button data-promote="${a.id}">Make Master</button>` : ""}
+                  ${isMaster(u) && a.id !== u.id ? `<button class="danger" data-del-acc="${a.id}">Remove</button>` : ""}
+                </td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      ${state.outbox.length ? `
+        <div class="card" style="margin-top:14px">
+          <h3>Simulated Outbox (First-Time Access Mails)</h3>
+          ${state.outbox.map(m => `<div class="muted">To: <strong>${escapeHtml(m.to)}</strong> · Temp PW: <code>${escapeHtml(m.tempPw)}</code> · ${escapeHtml(m.sentAt)}</div>`).join("")}
+        </div>` : ""}`;
+  }
+
+  function bindAccounts(u) {
+    document.querySelectorAll("[data-adv]").forEach(b => b.onclick = () => {
+      const a = state.accounts.find(x => x.id === b.dataset.adv);
+      if (a) { a.status = "pending_master"; logAudit(`Admin approved ${a.email} -> pending_master`); saveState(); render(); }
+    });
+    document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+      const a = state.accounts.find(x => x.id === b.dataset.act);
+      if (a) { a.status = "active"; logAudit(`Master activated ${a.email}`); saveState(); render(); }
+    });
+    document.querySelectorAll("[data-promote]").forEach(b => b.onclick = () => {
+      if (masterCount() >= MAX_MASTER_ADMINS) return toast("Max 3 Master Admins reached.");
+      const a = state.accounts.find(x => x.id === b.dataset.promote);
+      if (a) { a.role = "master_admin"; a.status = "active"; logAudit(`Promoted ${a.email} to master_admin`); saveState(); render(); }
+    });
+    document.querySelectorAll("[data-del-acc]").forEach(b => b.onclick = () => {
+      state.accounts = state.accounts.filter(x => x.id !== b.dataset.delAcc);
+      saveState(); render();
+    });
+    const inv = document.getElementById("invite-btn");
+    if (inv) inv.onclick = () => {
+      openModal(`
+        <h2>Send First-Time Access Mail</h2>
+        <div class="field"><label>Name</label><input id="inv-name" /></div>
+        <div class="field"><label>Email</label><input id="inv-email" type="email" /></div>
+        <div class="field"><label>Role</label><select id="inv-role"><option value="admin">admin</option><option value="user">user</option><option value="client">client</option></select></div>
+        <div class="actions"><button class="primary" id="send-inv">Generate & Queue</button><button id="close-modal">Cancel</button></div>`);
+      document.getElementById("close-modal").onclick = closeModal;
+      document.getElementById("send-inv").onclick = () => {
+        const name = document.getElementById("inv-name").value.trim();
+        const email = document.getElementById("inv-email").value.trim().toLowerCase();
+        const role = document.getElementById("inv-role").value;
+        if (!email) return toast("Email required.");
+        const tempPw = "Temp-" + Math.random().toString(36).slice(2, 8);
+        state.accounts.push({ id: "acc-" + Date.now(), name: name || email, email, password: tempPw, role, status: "active", mustChangePassword: true });
+        state.outbox.unshift({ to: email, tempPw, sentAt: new Date().toISOString().slice(0, 16).replace("T", " ") });
+        saveState(); closeModal(); toast("Invite queued in Outbox."); render();
+      };
+    };
+  }
+
+  function openModal(html) {
+    document.getElementById("modal").innerHTML = html;
+    document.getElementById("modal-backdrop").classList.add("open");
+  }
+  function closeModal() { document.getElementById("modal-backdrop").classList.remove("open"); }
+  function downloadText(filename, content) {
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  }
+  function csvCell(v) { return `"${String(v ?? "").replace(/"/g, '""')}"`; }
+  function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  render();
+})();
+</script>
+</body>
+</html>
